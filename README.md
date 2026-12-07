@@ -91,6 +91,28 @@ magi2-quant quantize \
 
 ---
 
+
+### 4. Fail-Closed Weight Directory Manifest Preflight (CPU-Only)
+
+Before offline quantization or checkpoint handoff, you can hash and validate a sharded (or single-file) `safetensors` directory read-only with `magi2_quant.tools.weight_manifest_preflight`:
+
+```bash
+# Standard HuggingFace-style directory (requires config.json by default):
+python -m magi2_quant.tools.weight_manifest_preflight \
+  --root /path/to/checkpoint_component \
+  --out-json /path/to/output/component_manifest.json
+
+# MAGI-2 preview/ directory (model config lives in the inference repo rather than preview/config.json):
+python -m magi2_quant.tools.weight_manifest_preflight \
+  --root /path/to/MAGI-2-preview-bf16/preview \
+  --required-file model.safetensors.index.json \
+  --out-json /path/to/output/preview_manifest.json
+```
+
+The tool rejects missing/empty/symlink roots, missing or 0-byte shards referenced by `model.safetensors.index.json`, malformed `weight_map` entries, path traversal, and `--out-json` paths colliding with `--root`. Output writes use file `fsync` + `os.replace` (this does not guarantee directory-level `fsync` across power loss, and index completeness does not substitute for tensor numerical validation). No real weight manifests, caches, or model shards are committed to this repository.
+
+---
+
 ## Running Offline CPU Unit Tests
 
 ```bash
